@@ -1,6 +1,6 @@
 # 🍽️ SavoryBites — Premium Restaurant Management System
 
-> **Live Site:** [restaurant.kazimamun.net](https://restaurant.kazimamun.net)
+> **Live Site:** [kmrbytes.kazimamun.net](https://kmrbytes.kazimamun.net)
 > **Main Portfolio:** [kazimamun.net](https://kazimamun.net)
 
 A production-ready, full-stack **Restaurant Management System** built with Next.js 15, featuring a customer-facing restaurant website and a role-based SaaS admin dashboard with authentication.
