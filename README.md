@@ -1,4 +1,4 @@
-# 🍽️ SavoryBites — Premium Restaurant Management System
+# 🍽️ KMRBites — Premium Restaurant Management System
 
 > **Live Site:** [kmrbytes.kazimamun.net](https://kmrbytes.kazimamun.net)
 > **Main Portfolio:** [kazimamun.net](https://kazimamun.net)
