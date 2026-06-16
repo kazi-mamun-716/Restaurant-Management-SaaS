@@ -18,11 +18,11 @@ const playfair = Playfair_Display({
 
 export const metadata: Metadata = {
   title: {
-    default: 'SavoryBites | Premium Restaurant & Dining Experience',
-    template: '%s | SavoryBites Restaurant',
+    default: 'kmrbytes | Premium Restaurant & Dining Experience',
+    template: '%s | kmrbytes',
   },
   description:
-    'Experience exceptional dining at SavoryBites. Handcrafted dishes made with the finest ingredients, served in an atmosphere of elegance and warmth. Reserve your table today.',
+    'Experience exceptional dining at kmrbytes. Handcrafted dishes made with the finest ingredients, served in an atmosphere of elegance and warmth. Reserve your table today.',
   keywords: [
     'restaurant',
     'fine dining',
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
     'pizza',
     'pasta',
     'reservations',
-    'SavoryBites',
+    'kmrbytes',
     'restaurant management system',
     'online reservation',
     'restaurant dashboard',
@@ -42,24 +42,24 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'en_US',
     url: 'https://restaurant.kazimamun.net',
-    siteName: 'SavoryBites',
-    title: 'SavoryBites | Premium Restaurant & Dining Experience',
+    siteName: 'kmrbytes',
+    title: 'kmrbytes | Premium Restaurant & Dining Experience',
     description:
-      'Experience exceptional dining at SavoryBites. Handcrafted dishes made with the finest ingredients.',
+      'Experience exceptional dining at kmrbytes. Handcrafted dishes made with the finest ingredients.',
     images: [
       {
         url: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=1200&q=80',
         width: 1200,
         height: 630,
-        alt: 'SavoryBites Restaurant',
+        alt: 'kmrbytes Restaurant',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'SavoryBites | Premium Restaurant & Dining Experience',
+    title: 'kmrbytes | Premium Restaurant & Dining Experience',
     description:
-      'Experience exceptional dining at SavoryBites. Handcrafted dishes made with the finest ingredients.',
+      'Experience exceptional dining at kmrbytes. Handcrafted dishes made with the finest ingredients.',
     images: ['https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=1200&q=80'],
   },
   robots: {

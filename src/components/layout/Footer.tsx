@@ -24,7 +24,7 @@ const footerLinks = {
   contact: [
     { icon: MapPin, text: '123 Gourmet Street, New York, NY 10001' },
     { icon: Phone, text: '+1 (555) 123-4567' },
-    { icon: Mail, text: 'hello@savorybites.com' },
+    { icon: Mail, text: 'hello@kmrbytes.com' },
     { icon: Clock, text: 'Mon-Sun: 11:00 AM - 10:00 PM' },
   ],
 };
@@ -59,9 +59,8 @@ export function Footer() {
                 <span className="text-lg font-bold text-white">R</span>
               </div>
               <div>
-                <span className="text-xl font-bold">
-                  <span className="text-primary">Savory</span>
-                  <span className="text-foreground">Bites</span>
+                <span className="text-xl font-bold text-foreground">
+                  kmrbytes
                 </span>
               </div>
             </Link>
@@ -143,7 +142,7 @@ export function Footer() {
         {/* Bottom Bar */}
         <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
           <p className="text-xs text-muted-foreground">
-            &copy; {new Date().getFullYear()} SavoryBites Restaurant. All rights reserved.
+            &copy; {new Date().getFullYear()} kmrbytes. All rights reserved.
           </p>
           <p className="flex items-center gap-1 text-xs text-muted-foreground">
             Made with <Heart className="h-3 w-3 text-primary" /> for food lovers

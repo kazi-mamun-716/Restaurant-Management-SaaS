@@ -75,7 +75,7 @@ export function RestaurantStory() {
               </span>
             </h2>
             <p className="mt-6 text-lg leading-relaxed text-muted-foreground">
-              Founded in 2000, SavoryBites began as a small family-owned bistro with a simple philosophy: 
+              Founded in 2000, kmrbytes began as a small family-owned bistro with a simple philosophy: 
               serve unforgettable food made with love. What started as a dream has grown into one of the 
               city&apos;s most beloved dining destinations.
             </p>

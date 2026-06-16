@@ -26,7 +26,7 @@ type ContactForm = z.infer<typeof contactSchema>;
 const contactInfo = [
   { icon: MapPin, label: 'Address', value: '123 Gourmet Street, New York, NY 10001' },
   { icon: Phone, label: 'Phone', value: '+1 (555) 123-4567' },
-  { icon: Mail, label: 'Email', value: 'hello@savorybites.com' },
+  { icon: Mail, label: 'Email', value: 'hello@kmrbytes.com' },
   { icon: Clock, label: 'Hours', value: 'Mon - Sun: 11:00 AM - 10:00 PM' },
 ];
 

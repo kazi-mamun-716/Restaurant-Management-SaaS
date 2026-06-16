@@ -57,9 +57,8 @@ export function Navbar() {
                 <span className="text-lg font-bold text-white">R</span>
               </div>
               <div className="hidden sm:block">
-                <span className="text-xl font-bold tracking-tight">
-                  <span className="text-primary">Savory</span>
-                  <span className="text-foreground">Bites</span>
+                <span className="text-xl font-bold tracking-tight text-foreground">
+                  kmrbytes
                 </span>
               </div>
             </Link>

@@ -112,7 +112,7 @@ export default function AboutPage() {
               </h2>
               <div className="mt-6 space-y-4 text-muted-foreground leading-relaxed">
                 <p>
-                  SavoryBites was born in 2000 from a simple vision: to create a place where 
+                  kmrbytes was born in 2000 from a simple vision: to create a place where 
                   exceptional food meets genuine hospitality. What started as a 20-seat bistro 
                   has blossomed into one of the city&apos;s most celebrated dining destinations.
                 </p>

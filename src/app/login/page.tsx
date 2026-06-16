@@ -194,12 +194,12 @@ export default function LoginPage() {
           <div className="grid grid-cols-2 gap-2 text-xs">
             <div className="p-2 rounded-lg bg-primary/5 border border-primary/10">
               <p className="font-medium text-primary mb-1">Admin</p>
-              <p className="text-muted-foreground">admin@savorybites.com</p>
+              <p className="text-muted-foreground">admin@kmrbytes.com</p>
               <p className="text-muted-foreground">admin123</p>
             </div>
             <div className="p-2 rounded-lg bg-secondary/50">
               <p className="font-medium mb-1">User</p>
-              <p className="text-muted-foreground">user@savorybites.com</p>
+              <p className="text-muted-foreground">user@kmrbytes.com</p>
               <p className="text-muted-foreground">user123</p>
             </div>
           </div>

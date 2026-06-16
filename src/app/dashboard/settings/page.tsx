@@ -46,7 +46,7 @@ export default function SettingsPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-sm font-medium mb-1.5">Restaurant Name</label>
-                <Input defaultValue="SavoryBites" />
+                <Input defaultValue="kmrbytes" />
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1.5">Phone</label>
@@ -58,7 +58,7 @@ export default function SettingsPage() {
               </div>
               <div className="sm:col-span-2">
                 <label className="block text-sm font-medium mb-1.5">Email</label>
-                <Input defaultValue="hello@savorybites.com" />
+                <Input defaultValue="hello@kmrbytes.com" />
               </div>
             </div>
           </CardContent>
