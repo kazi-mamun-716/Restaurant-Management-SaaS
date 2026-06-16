@@ -46,8 +46,10 @@ export function FeaturedFoods() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: index * 0.1 }}
+              whileHover={{ scale: 1.02, y: -4 }}
+              className="group"
             >
-              <Card className="group overflow-hidden border-0 bg-card hover:shadow-xl hover:shadow-primary/5 transition-all duration-500">
+              <Card className="overflow-hidden border-0 bg-card hover:shadow-2xl hover:shadow-primary/10 transition-all duration-500">
                 {/* Image Container */}
                 <div className="relative h-64 overflow-hidden">
                   <div

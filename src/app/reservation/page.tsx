@@ -13,7 +13,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/components/ui/toast';
+import { useAuth } from '@/providers/AuthProvider';
 import { timeSlots } from '@/data';
+import Link from 'next/link';
 
 const reservationSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
@@ -40,8 +42,11 @@ const guestOptions = [
 
 export default function ReservationPage() {
   const { addToast } = useToast();
+  const { user, isAuthenticated } = useAuth();
   const [isSubmitted, setIsSubmitted] = React.useState(false);
   const [selectedDate, setSelectedDate] = React.useState('');
+  const [submitError, setSubmitError] = React.useState<string | null>(null);
+  const [submittedData, setSubmittedData] = React.useState<ReservationForm | null>(null);
 
   const {
     register,
@@ -49,12 +54,23 @@ export default function ReservationPage() {
     formState: { errors, isSubmitting },
     watch,
     reset,
+    setValue,
   } = useForm<ReservationForm>({
     resolver: zodResolver(reservationSchema),
+    defaultValues: {
+      name: user?.name || '',
+      email: user?.email || '',
+    },
   });
 
   const watchedDate = watch('date');
   const watchedTime = watch('time');
+
+  // Pre-fill user data
+  React.useEffect(() => {
+    if (user?.name) setValue('name', user.name);
+    if (user?.email) setValue('email', user.email);
+  }, [user, setValue]);
 
   // Update selected date for time slot filtering
   React.useEffect(() => {
@@ -62,16 +78,46 @@ export default function ReservationPage() {
   }, [watchedDate]);
 
   const onSubmit = async (data: ReservationForm) => {
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-    console.log('Reservation submitted:', data);
-    setIsSubmitted(true);
-    addToast({
-      title: 'Reservation confirmed!',
-      description: `Your table for ${data.guests} on ${data.date} at ${data.time} has been booked.`,
-      variant: 'success',
-    });
-    reset();
-    setTimeout(() => setIsSubmitted(false), 8000);
+    setSubmitError(null);
+    
+    try {
+      const response = await fetch('/api/reservations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: data.name,
+          phone: data.phone,
+          email: data.email || '',
+          date: data.date,
+          time: data.time,
+          guests: parseInt(data.guests),
+          notes: data.notes || '',
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          setSubmitError('Please sign in to make a reservation.');
+          return;
+        }
+        setSubmitError(result.error || 'Failed to create reservation');
+        return;
+      }
+
+      setSubmittedData(data);
+      setIsSubmitted(true);
+      addToast({
+        title: 'Reservation confirmed!',
+        description: `Your table for ${data.guests} on ${data.date} at ${data.time} has been booked.`,
+        variant: 'success',
+      });
+      reset();
+      setTimeout(() => setIsSubmitted(false), 8000);
+    } catch (error) {
+      setSubmitError('Something went wrong. Please try again.');
+    }
   };
 
   if (isSubmitted) {
@@ -96,8 +142,13 @@ export default function ReservationPage() {
             <Button onClick={() => setIsSubmitted(false)} variant="outline">
               Make Another Reservation
             </Button>
+            {isAuthenticated && (
+              <Button variant="outline" asChild>
+                <Link href="/dashboard/my-reservations">View My Reservations</Link>
+              </Button>
+            )}
             <Button asChild>
-              <a href="/menu">Browse Our Menu</a>
+              <Link href="/menu">Browse Our Menu</Link>
             </Button>
           </div>
         </motion.div>
@@ -160,6 +211,17 @@ export default function ReservationPage() {
                   </React.Fragment>
                 ))}
               </div>
+
+              {submitError && (
+                <div className="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 text-sm">
+                  {submitError}
+                  {submitError.includes('sign in') && (
+                    <Button variant="link" size="sm" className="text-red-500 p-0 h-auto ml-1" asChild>
+                      <Link href="/login">Sign in here</Link>
+                    </Button>
+                  )}
+                </div>
+              )}
 
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
                 {/* Personal Details */}

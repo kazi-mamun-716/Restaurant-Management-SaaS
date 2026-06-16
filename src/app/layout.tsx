@@ -4,6 +4,7 @@ import './globals.css';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { ToastProvider } from '@/components/ui/toast';
+import { AuthWrapper } from '@/providers/AuthProvider';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -31,13 +32,16 @@ export const metadata: Metadata = {
     'pasta',
     'reservations',
     'SavoryBites',
-    'New York restaurant',
+    'restaurant management system',
+    'online reservation',
+    'restaurant dashboard',
+    'Kazi Mamun',
   ],
-  authors: [{ name: 'SavoryBites' }],
+  authors: [{ name: 'Kazi Mamun', url: 'https://kazimamun.net' }],
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    url: 'https://savorybites.com',
+    url: 'https://restaurant.kazimamun.net',
     siteName: 'SavoryBites',
     title: 'SavoryBites | Premium Restaurant & Dining Experience',
     description:
@@ -62,6 +66,10 @@ export const metadata: Metadata = {
     index: true,
     follow: true,
   },
+  metadataBase: new URL('https://restaurant.kazimamun.net'),
+  alternates: {
+    canonical: '/',
+  },
 };
 
 export default function RootLayout({
@@ -73,9 +81,11 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body className={`${inter.variable} ${playfair.variable} font-sans antialiased`}>
         <ToastProvider>
-          <Navbar />
-          {children}
-          <Footer />
+          <AuthWrapper>
+            <Navbar />
+            {children}
+            <Footer />
+          </AuthWrapper>
         </ToastProvider>
       </body>
     </html>

@@ -2,11 +2,13 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { signOut } from 'next-auth/react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, X, Phone, ShoppingCart } from 'lucide-react';
+import { Menu, X, Phone, ShoppingCart, User, LogIn, LayoutDashboard } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/providers/AuthProvider';
 
 const navLinks = [
   { href: '/', label: 'Home' },
@@ -18,6 +20,8 @@ const navLinks = [
 
 export function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
+  const { user, isLoading, isAuthenticated } = useAuth();
   const [isScrolled, setIsScrolled] = React.useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
 
@@ -87,7 +91,21 @@ export function Navbar() {
 
             {/* Right Actions */}
             <div className="flex items-center gap-3">
-              <Button variant="ghost" size="icon" className="relative hidden sm:flex">
+              {isAuthenticated ? (
+                <Button variant="ghost" size="icon" className="relative" asChild>
+                  <Link href="/dashboard">
+                    <User className="h-5 w-5" />
+                  </Link>
+                </Button>
+              ) : (
+                <Button variant="ghost" size="sm" className="hidden sm:inline-flex gap-1.5" asChild>
+                  <Link href="/login">
+                    <LogIn className="h-4 w-4" />
+                    Sign In
+                  </Link>
+                </Button>
+              )}
+              <Button variant="ghost" size="icon" className="relative">
                 <ShoppingCart className="h-5 w-5" />
                 <span className="absolute -top-0.5 -right-0.5 h-4 w-4 rounded-full bg-primary text-[10px] font-bold text-primary-foreground flex items-center justify-center">
                   0
@@ -151,6 +169,26 @@ export function Navbar() {
                   </Link>
                 ))}
                 <div className="mt-3 flex flex-col gap-2 pt-3 border-t">
+                  {isAuthenticated ? (
+                    <>
+                      <Button size="sm" variant="outline" asChild>
+                        <Link href="/dashboard">
+                          <LayoutDashboard className="h-4 w-4 mr-1.5" />
+                          Dashboard
+                        </Link>
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => signOut({ callbackUrl: '/' })}>
+                        Sign Out
+                      </Button>
+                    </>
+                  ) : (
+                    <Button size="sm" variant="outline" asChild>
+                      <Link href="/login">
+                        <LogIn className="h-4 w-4 mr-1.5" />
+                        Sign In
+                      </Link>
+                    </Button>
+                  )}
                   <Button size="sm" asChild>
                     <Link href="/reservation">Book a Table</Link>
                   </Button>
