@@ -1,10 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useSession } from 'next-auth/react';
+import React from 'react';
 import { motion } from 'framer-motion';
 import { User, Mail, Phone, Shield, Calendar, LogOut } from 'lucide-react';
-import { signOut } from 'next-auth/react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,18 +10,18 @@ import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/toast';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '@/providers/AuthProvider';
 
 export default function ProfilePage() {
-  const { data: session } = useSession();
+  const { user: authUser, logout } = useAuth();
   const { addToast } = useToast();
   const router = useRouter();
 
-  const user = session?.user;
+  const user = authUser;
 
   const handleLogout = async () => {
-    await signOut({ redirect: false });
+    await logout();
     router.push('/');
-    router.refresh();
   };
 
   return (

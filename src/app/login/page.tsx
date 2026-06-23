@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
@@ -11,17 +10,19 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
+import { useAuth } from '@/providers/AuthProvider';
 
 const loginSchema = z.object({
   email: z.string().email('Please enter a valid email'),
   password: z.string().min(1, 'Password is required'),
+  rememberMe: z.boolean().optional(),
 });
 
 type LoginForm = z.infer<typeof loginSchema>;
 
 export default function LoginPage() {
   const router = useRouter();
+  const { login } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
@@ -39,21 +40,14 @@ export default function LoginPage() {
     setError(null);
 
     try {
-      const result = await signIn('credentials', {
-        email: data.email,
-        password: data.password,
-        redirect: false,
-      });
+      const result = await login(data.email, data.password, data.rememberMe);
 
-      if (result?.error) {
-        setError(result.error);
+      if (!result.success) {
+        setError(result.error || 'Invalid credentials');
         return;
       }
 
-      if (result?.ok) {
-        router.push('/dashboard');
-        router.refresh();
-      }
+      router.push('/dashboard');
     } catch (err) {
       setError('Something went wrong. Please try again.');
     } finally {
@@ -97,8 +91,16 @@ export default function LoginPage() {
           transition={{ duration: 0.5, delay: 0.1 }}
           className="glass rounded-2xl p-6 sm:p-8"
         >
+          {/* Demo info banner */}
+          <div className="mb-5 p-3 rounded-xl bg-primary/5 border border-primary/10 flex items-start gap-2.5">
+            <span className="text-sm shrink-0 mt-0.5">✨</span>
+            <div className="text-xs text-muted-foreground leading-relaxed">
+              <span className="font-medium text-foreground">Demo mode:</span> Use any email + any password to sign in. Your name is auto-derived from your email.
+            </div>
+          </div>
+
           {error && (
-            <div className="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 text-sm">
+            <div className="mb-5 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 text-sm">
               {error === 'CredentialsSignin'
                 ? 'Invalid email or password'
                 : error}
@@ -153,6 +155,18 @@ export default function LoginPage() {
               )}
             </div>
 
+            <div className="flex items-center">
+              <input
+                id="rememberMe"
+                type="checkbox"
+                {...register('rememberMe')}
+                className="h-4 w-4 rounded border-border bg-background text-primary focus:ring-primary cursor-pointer"
+              />
+              <label htmlFor="rememberMe" className="ml-2 text-sm text-muted-foreground cursor-pointer select-none">
+                Remember me for 30 days
+              </label>
+            </div>
+
             <Button
               type="submit"
               size="lg"
@@ -172,37 +186,40 @@ export default function LoginPage() {
 
           <div className="mt-6 text-center">
             <p className="text-sm text-muted-foreground">
-              Don&apos;t have an account?{' '}
+              No account needed —{' '}
               <Link
                 href="/register"
                 className="text-primary hover:underline font-medium"
               >
-                Create one
+                learn more
               </Link>
             </p>
           </div>
         </motion.div>
 
-        {/* Demo Credentials */}
+        {/* Demo Info */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.5, delay: 0.3 }}
           className="mt-6 glass rounded-2xl p-4"
         >
-          <p className="text-xs text-muted-foreground mb-2">Demo Credentials:</p>
+          <p className="text-xs text-muted-foreground mb-2">Quick Demo Access:</p>
           <div className="grid grid-cols-2 gap-2 text-xs">
             <div className="p-2 rounded-lg bg-primary/5 border border-primary/10">
-              <p className="font-medium text-primary mb-1">Admin</p>
-              <p className="text-muted-foreground">admin@kmrbytes.com</p>
-              <p className="text-muted-foreground">admin123</p>
+              <p className="font-medium text-primary mb-1">🔑 Admin Access</p>
+              <p className="text-muted-foreground">admin@email.com</p>
+              <p className="text-muted-foreground">pass123</p>
             </div>
             <div className="p-2 rounded-lg bg-secondary/50">
-              <p className="font-medium mb-1">User</p>
-              <p className="text-muted-foreground">user@kmrbytes.com</p>
-              <p className="text-muted-foreground">user123</p>
+              <p className="font-medium mb-1">✨ Any Email Works</p>
+              <p className="text-muted-foreground">your@email.com</p>
+              <p className="text-muted-foreground">any password</p>
             </div>
           </div>
+          <p className="text-[10px] text-muted-foreground mt-2 text-center">
+            Your name is automatically derived from your email.
+          </p>
         </motion.div>
 
         <div className="mt-6 text-center">

@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Filter, ChevronDown, CheckCircle, XCircle, Clock, ChefHat } from 'lucide-react';
+import { Search, Filter, ChevronDown, CheckCircle, XCircle, Clock, ChefHat, Plus, Minus, Trash2, MapPin, Pencil, Save, X } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -22,34 +22,162 @@ const statusActions: { from: OrderStatus[]; to: OrderStatus; label: string; icon
   { from: ['pending', 'confirmed'], to: 'cancelled', label: 'Cancel Order', icon: XCircle },
 ];
 
+const STORAGE_KEY = 'kmrbytes_orders';
+
+function loadOrders(): Order[] {
+  try {
+    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    const merged = [...stored, ...initialOrders];
+    const seen = new Set<string>();
+    return merged.filter((o) => {
+      if (seen.has(o.id)) return false;
+      seen.add(o.id);
+      return true;
+    });
+  } catch {
+    return initialOrders;
+  }
+}
+
+function saveOrders(orders: Order[]) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
+  } catch {}
+}
+
 export default function OrdersPage() {
   const { addToast } = useToast();
-  const [orders, setOrders] = React.useState(initialOrders);
+  const [orders, setOrders] = React.useState<Order[]>(initialOrders);
+
+  React.useEffect(() => {
+    setOrders(loadOrders());
+  }, []);
   const [searchQuery, setSearchQuery] = React.useState('');
   const [statusFilter, setStatusFilter] = React.useState<string>('all');
   const [selectedOrder, setSelectedOrder] = React.useState<Order | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = React.useState<string | null>(null);
+  const [editingAddress, setEditingAddress] = React.useState(false);
+  const [addressDraft, setAddressDraft] = React.useState('');
 
   const filteredOrders = orders.filter((order) => {
     const matchesSearch = order.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      order.customerName.toLowerCase().includes(searchQuery.toLowerCase());
+      order.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      order.customerEmail?.toLowerCase().includes(searchQuery.toLowerCase()) || false ||
+      order.deliveryAddress?.toLowerCase().includes(searchQuery.toLowerCase()) || false;
     const matchesStatus = statusFilter === 'all' || order.status === statusFilter;
     return matchesSearch && matchesStatus;
   });
 
   const updateOrderStatus = (orderId: string, newStatus: OrderStatus) => {
-    setOrders((prev) =>
-      prev.map((order) =>
+    setOrders((prev) => {
+      const next = prev.map((order) =>
         order.id === orderId
           ? { ...order, status: newStatus, updatedAt: new Date().toISOString() }
           : order
-      )
-    );
+      );
+      saveOrders(next);
+      return next;
+    });
     addToast({
       title: 'Status Updated',
       description: `Order ${orderId} has been updated.`,
       variant: 'success',
     });
     setSelectedOrder(null);
+  };
+
+  const updateItemQuantity = (orderId: string, itemIndex: number, delta: number) => {
+    setOrders((prev) => {
+      const next = prev.map((order) => {
+        if (order.id !== orderId) return order;
+
+        const newItems = order.items.map((item, i) => {
+          if (i !== itemIndex) return item;
+          const newQty = Math.max(1, item.quantity + delta);
+          return { ...item, quantity: newQty };
+        });
+
+        const newTotal = newItems.reduce(
+          (sum, item) => sum + item.price * item.quantity,
+          0
+        );
+
+        return {
+          ...order,
+          items: newItems,
+          total: newTotal,
+          updatedAt: new Date().toISOString(),
+        };
+      });
+      saveOrders(next);
+      return next;
+    });
+
+    const item = selectedOrder?.items[itemIndex];
+    if (item) {
+      const newQty = item.quantity + delta;
+      addToast({
+        title: 'Quantity Updated',
+        description: `${item.name} quantity changed to ${Math.max(1, newQty)}`,
+        variant: 'success',
+      });
+    }
+  };
+
+  const deleteOrder = (orderId: string) => {
+    const deletedOrder = orders.find((o) => o.id === orderId);
+    setOrders((prev) => {
+      const next = prev.filter((order) => order.id !== orderId);
+      saveOrders(next);
+      return next;
+    });
+    addToast({
+      title: 'Order Deleted',
+      description: `Order ${orderId} has been deleted.`,
+      variant: 'info',
+      action: deletedOrder
+        ? {
+            label: 'Undo',
+            onClick: () => {
+              setOrders((prev) => {
+                if (prev.some((o) => o.id === deletedOrder.id)) return prev;
+                const next = [...prev, deletedOrder].sort(
+                  (a, b) =>
+                    new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+                );
+                saveOrders(next);
+                return next;
+              });
+              addToast({
+                title: 'Order Restored',
+                description: `Order ${deletedOrder.id} has been restored.`,
+                variant: 'success',
+              });
+            },
+          }
+        : undefined,
+    });
+    setDeleteConfirm(null);
+    setSelectedOrder(null);
+  };
+
+  const updateDeliveryAddress = () => {
+    if (!selectedOrder) return;
+    setOrders((prev) => {
+      const next = prev.map((order) =>
+        order.id === selectedOrder.id
+          ? { ...order, deliveryAddress: addressDraft.trim() || undefined, updatedAt: new Date().toISOString() }
+          : order
+      );
+      saveOrders(next);
+      return next;
+    });
+    addToast({
+      title: 'Address Updated',
+      description: 'Delivery address has been updated.',
+      variant: 'success',
+    });
+    setEditingAddress(false);
   };
 
   const getAvailableActions = (order: Order) => {
@@ -109,7 +237,7 @@ export default function OrdersPage() {
               transition={{ duration: 0.3, delay: index * 0.03 }}
             >
               <Card className="border-0 bg-card hover:shadow-md transition-shadow cursor-pointer"
-                onClick={() => setSelectedOrder(order)}
+                onClick={() => { setSelectedOrder(order); setEditingAddress(false); setAddressDraft(''); }}
               >
                 <CardContent className="p-5">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -159,7 +287,7 @@ export default function OrdersPage() {
       {/* Order Detail Modal */}
       <Modal
         isOpen={!!selectedOrder}
-        onClose={() => setSelectedOrder(null)}
+        onClose={() => { setSelectedOrder(null); setEditingAddress(false); }}
         title={selectedOrder?.id}
         description={`Customer: ${selectedOrder?.customerName}`}
         className="max-w-lg"
@@ -170,12 +298,46 @@ export default function OrdersPage() {
             <div>
               <h4 className="text-sm font-semibold mb-2">Order Items</h4>
               <div className="space-y-2">
-                {selectedOrder.items.map((item, i) => (
-                  <div key={i} className="flex items-center justify-between text-sm">
-                    <span>{item.quantity}x {item.name}</span>
-                    <span className="font-medium">{formatCurrency(item.price * item.quantity)}</span>
-                  </div>
-                ))}
+                {selectedOrder.items.map((item, i) => {
+                  const canEdit = !['delivered', 'cancelled'].includes(selectedOrder.status);
+                  return (
+                    <div key={i} className="flex items-center justify-between gap-2 text-sm">
+                      <div className="flex items-center gap-2 flex-1 min-w-0">
+                        <span className="truncate">{item.name}</span>
+                        {canEdit && (
+                          <div className="flex items-center gap-0.5 shrink-0">
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                updateItemQuantity(selectedOrder.id, i, -1);
+                              }}
+                              disabled={item.quantity <= 1}
+                              className="h-6 w-6 rounded-md border border-border flex items-center justify-center hover:bg-accent transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                            >
+                              <Minus className="h-3 w-3" />
+                            </button>
+                            <span className="w-8 text-center text-xs font-medium tabular-nums">
+                              {item.quantity}
+                            </span>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                updateItemQuantity(selectedOrder.id, i, 1);
+                              }}
+                              className="h-6 w-6 rounded-md border border-border flex items-center justify-center hover:bg-accent transition-colors"
+                            >
+                              <Plus className="h-3 w-3" />
+                            </button>
+                          </div>
+                        )}
+                        {!canEdit && (
+                          <span className="text-muted-foreground">{item.quantity}×</span>
+                        )}
+                      </div>
+                      <span className="font-medium shrink-0">{formatCurrency(item.price * item.quantity)}</span>
+                    </div>
+                  );
+                })}
               </div>
               <Separator className="my-3" />
               <div className="flex items-center justify-between font-semibold">
@@ -191,7 +353,63 @@ export default function OrdersPage() {
                 <p>📞 {selectedOrder.customerPhone}</p>
                 {selectedOrder.customerEmail && <p>✉️ {selectedOrder.customerEmail}</p>}
                 {selectedOrder.tableNumber && <p>🪑 Table #{selectedOrder.tableNumber}</p>}
-                {selectedOrder.notes && <p>📝 {selectedOrder.notes}</p>}
+                {/* Delivery Address */}
+                <div className="pt-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-foreground/70 uppercase tracking-wider">
+                      Delivery Address
+                    </span>
+                    {!editingAddress && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setAddressDraft(selectedOrder.deliveryAddress || '');
+                          setEditingAddress(true);
+                        }}
+                        className="h-6 w-6 rounded-md border border-border flex items-center justify-center hover:bg-accent transition-colors shrink-0"
+                      >
+                        <Pencil className="h-3 w-3" />
+                      </button>
+                    )}
+                  </div>
+                  {editingAddress ? (
+                    <div className="mt-1.5 space-y-2">
+                      <textarea
+                        value={addressDraft}
+                        onChange={(e) => setAddressDraft(e.target.value)}
+                        rows={2}
+                        className="w-full rounded-lg border border-input bg-background px-3 py-2 text-xs text-foreground resize-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        placeholder="Enter delivery address..."
+                        autoFocus
+                      />
+                      <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          onClick={updateDeliveryAddress}
+                          className="gap-1 h-7 text-xs"
+                        >
+                          <Save className="h-3 w-3" />
+                          Save
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setEditingAddress(false)}
+                          className="gap-1 h-7 text-xs"
+                        >
+                          <X className="h-3 w-3" />
+                          Cancel
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className={selectedOrder.deliveryAddress ? 'mt-0.5 flex items-start gap-1.5' : 'mt-0.5 italic'}>
+                      <MapPin className="h-3.5 w-3.5 mt-0.5 shrink-0 text-muted-foreground" />
+                      {selectedOrder.deliveryAddress || 'No address set'}
+                    </p>
+                  )}
+                </div>
+                {selectedOrder.notes && <p className="pt-1">📝 {selectedOrder.notes}</p>}
               </div>
             </div>
 
@@ -218,8 +436,48 @@ export default function OrdersPage() {
                 )}
               </div>
             </div>
+
+            {/* Delete - only for terminal statuses */}
+            {['delivered', 'cancelled'].includes(selectedOrder.status) && (
+              <>
+                <Separator />
+                <div className="pt-1">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setDeleteConfirm(selectedOrder.id)}
+                    className="gap-1.5 text-destructive border-destructive/30 hover:bg-destructive/10"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    Delete Order
+                  </Button>
+                </div>
+              </>
+            )}
           </div>
         )}
+      </Modal>
+
+      {/* Delete Confirmation Modal */}
+      <Modal
+        isOpen={!!deleteConfirm}
+        onClose={() => setDeleteConfirm(null)}
+        title="Delete Order"
+        description="Are you sure you want to delete this order? This action cannot be undone."
+      >
+        <div className="flex justify-end gap-3">
+          <Button variant="outline" onClick={() => setDeleteConfirm(null)}>
+            Cancel
+          </Button>
+          <Button
+            variant="destructive"
+            onClick={() => deleteConfirm && deleteOrder(deleteConfirm)}
+            className="gap-1.5"
+          >
+            <Trash2 className="h-4 w-4" />
+            Delete Order
+          </Button>
+        </div>
       </Modal>
     </div>
   );

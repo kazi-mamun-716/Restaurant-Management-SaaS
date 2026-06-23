@@ -2,13 +2,66 @@
 
 import React from 'react';
 import { motion } from 'framer-motion';
-import { TrendingUp, TrendingDown, DollarSign, ShoppingCart, Users, UtensilsCrossed } from 'lucide-react';
+import { TrendingUp, TrendingDown, DollarSign, ShoppingCart, Users, UtensilsCrossed, BarChart3 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
 import { dashboardStats } from '@/data';
 import { formatCurrency } from '@/lib/utils';
+import { Order } from '@/types';
+import { orders as initialOrders } from '@/data/orders';
+
+function loadOrders(): Order[] {
+  try {
+    const stored = JSON.parse(localStorage.getItem('kmrbytes_orders') || '[]');
+    const merged = [...stored, ...initialOrders];
+    const seen = new Set<string>();
+    return merged.filter((o) => {
+      if (seen.has(o.id)) return false;
+      seen.add(o.id);
+      return true;
+    });
+  } catch {
+    return initialOrders;
+  }
+}
+
+function computeRevenueData(orders: Order[]) {
+  // Group orders by date and sum revenue (only non-cancelled orders)
+  const activeOrders = orders.filter((o) => o.status !== 'cancelled');
+  
+  const dailyMap = new Map<string, number>();
+  for (const order of activeOrders) {
+    const date = order.createdAt.split('T')[0];
+    dailyMap.set(date, (dailyMap.get(date) || 0) + order.total);
+  }
+
+  // Generate last 7 days
+  const today = new Date();
+  const days: { date: string; label: string; revenue: number; orders: number }[] = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    const dateStr = d.toISOString().split('T')[0];
+    const dayOrders = activeOrders.filter((o) => o.createdAt.split('T')[0] === dateStr);
+    days.push({
+      date: dateStr,
+      label: d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
+      revenue: dailyMap.get(dateStr) || 0,
+      orders: dayOrders.length,
+    });
+  }
+
+  const totalRevenue = activeOrders.reduce((sum, o) => sum + o.total, 0);
+  const totalOrders = activeOrders.length;
+  const todayStr = today.toISOString().split('T')[0];
+  const todayRevenue = activeOrders
+    .filter((o) => o.createdAt.split('T')[0] === todayStr)
+    .reduce((sum, o) => sum + o.total, 0);
+
+  return { days, totalRevenue, totalOrders, todayRevenue };
+}
 
 // Mock analytics data
 const analyticsData = {
@@ -46,6 +99,12 @@ const analyticsData = {
 };
 
 export default function AnalyticsPage() {
+  const [revenueData, setRevenueData] = React.useState(() => computeRevenueData(initialOrders));
+
+  React.useEffect(() => {
+    setRevenueData(computeRevenueData(loadOrders()));
+  }, []);
+
   return (
     <div className="space-y-8">
       <div>
@@ -98,11 +157,69 @@ export default function AnalyticsPage() {
               ))}
             </div>
 
-            {/* Peak Hours Chart */}
+            {/* Revenue Chart - Real data from orders */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: 0.1 }}
+            >
+              <Card className="border-0 bg-card">
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      <BarChart3 className="h-5 w-5 text-primary" />
+                      Revenue (Last 7 Days)
+                    </CardTitle>
+                    <div className="text-sm text-muted-foreground">
+                      Total: <span className="font-bold text-foreground">{formatCurrency(revenueData.totalRevenue)}</span>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="h-52 flex items-end gap-2 sm:gap-3">
+                    {revenueData.days.map((day, i) => {
+                      const maxRevenue = Math.max(...revenueData.days.map((d) => d.revenue), 1);
+                      const height = (day.revenue / maxRevenue) * 100;
+                      const isToday = i === revenueData.days.length - 1;
+                      return (
+                        <div key={day.date} className="flex-1 flex flex-col items-center gap-2">
+                          <span className="text-xs text-muted-foreground font-medium">
+                            {formatCurrency(day.revenue)}
+                          </span>
+                          <motion.div
+                            initial={{ height: 0 }}
+                            animate={{ height: `${Math.max(height, 4)}%` }}
+                            transition={{ duration: 0.6, delay: i * 0.06, ease: 'easeOut' }}
+                            className={`w-full rounded-lg relative group cursor-pointer ${
+                              isToday
+                                ? 'bg-gradient-to-t from-emerald-500 to-emerald-400'
+                                : 'bg-gradient-to-t from-primary to-accent/60'
+                            }`}
+                            style={{ maxHeight: '160px' }}
+                          >
+                            <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-popover text-popover-foreground px-2.5 py-1.5 rounded-lg text-xs opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-lg z-10">
+                              <div className="font-semibold">{formatCurrency(day.revenue)}</div>
+                              <div className="text-muted-foreground">{day.orders} order{day.orders !== 1 ? 's' : ''}</div>
+                            </div>
+                          </motion.div>
+                          <span className={`text-[10px] sm:text-xs text-center leading-tight ${
+                            isToday ? 'font-semibold text-emerald-500' : 'text-muted-foreground'
+                          }`}>
+                            {day.label.split(',')[0]}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
+            </motion.div>
+
+            {/* Peak Hours Chart */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.15 }}
             >
               <Card className="border-0 bg-card">
                 <CardHeader>

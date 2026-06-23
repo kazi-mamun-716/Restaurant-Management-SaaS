@@ -23,7 +23,7 @@ import { useAuth } from '@/providers/AuthProvider';
 
 export function DashboardSidebar() {
   const pathname = usePathname();
-  const { isAdmin, isLoading } = useAuth();
+  const { isAdmin, isLoading, logout } = useAuth();
 
   const adminNavItems = [
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -159,7 +159,20 @@ export function DashboardSidebar() {
         </nav>
 
         {/* Bottom Actions */}
-        <div className="p-3 border-t border-border">
+        <div className="p-3 border-t border-border space-y-1">
+          <button
+            onClick={async () => {
+              await logout();
+              window.location.href = '/';
+            }}
+            className={cn(
+              'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-all',
+              collapsed && 'justify-center px-2'
+            )}
+          >
+            <LogOut className="h-5 w-5 shrink-0" />
+            {!collapsed && <span>Sign Out</span>}
+          </button>
           <Link
             href="/"
             className={cn(
@@ -167,7 +180,7 @@ export function DashboardSidebar() {
               collapsed && 'justify-center px-2'
             )}
           >
-            <LogOut className="h-5 w-5 shrink-0" />
+            <span className="h-5 w-5 shrink-0 flex items-center justify-center text-xs">🏠</span>
             {!collapsed && <span>Back to Site</span>}
           </Link>
         </div>

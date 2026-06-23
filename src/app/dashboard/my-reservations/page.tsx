@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { useSession } from 'next-auth/react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   CalendarDays,
@@ -21,7 +20,9 @@ import { Input } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
 import { useToast } from '@/components/ui/toast';
 import { formatDateTime, getStatusColor } from '@/lib/utils';
+import { useAuth } from '@/providers/AuthProvider';
 import Link from 'next/link';
+import { reservations as localReservations } from '@/data';
 
 interface Reservation {
   _id: string;
@@ -38,8 +39,8 @@ interface Reservation {
 }
 
 export default function MyReservationsPage() {
-  const { data: session } = useSession();
   const { addToast } = useToast();
+  const { user } = useAuth();
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -47,61 +48,54 @@ export default function MyReservationsPage() {
   const [selectedReservation, setSelectedReservation] = useState<Reservation | null>(null);
   const [cancelConfirm, setCancelConfirm] = useState<string | null>(null);
 
-  const fetchReservations = useCallback(async () => {
-    try {
-      const response = await fetch('/api/reservations');
-      const data = await response.json();
-      if (data.reservations) {
-        setReservations(data.reservations);
-      }
-    } catch (error) {
-      console.error('Failed to fetch reservations:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  const fetchReservations = useCallback(() => {
+    const stored = JSON.parse(localStorage.getItem('kmrbytes_reservations') || '[]');
+    const merged = [...stored, ...(localReservations as any)];
+    const seen = new Set<string>();
+    const unique = merged.filter((r: any) => {
+      const id = r.id || r._id;
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    });
+
+    // Filter to only show the logged-in user's reservations
+    const userName = user?.name?.toLowerCase() || '';
+    const userEmail = user?.email?.toLowerCase() || '';
+    const userReservations = unique.filter((r: any) => {
+      if (userName && r.name?.toLowerCase() === userName) return true;
+      if (userEmail && r.email?.toLowerCase() === userEmail) return true;
+      return false;
+    });
+
+    setReservations(userReservations);
+    setIsLoading(false);
+  }, [user]);
 
   useEffect(() => {
     fetchReservations();
   }, [fetchReservations]);
 
-  const handleCancel = async (id: string) => {
-    try {
-      const response = await fetch('/api/reservations', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, status: 'cancelled' }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        addToast({
-          title: 'Error',
-          description: data.error || 'Failed to cancel reservation',
-          variant: 'error',
-        });
-        return;
-      }
-
-      setReservations((prev) =>
-        prev.map((r) =>
-          r._id === id ? { ...r, status: 'cancelled' as const } : r
-        )
+  const handleCancel = (id: string) => {
+    setReservations((prev) => {
+      const next = prev.map((r) =>
+        r._id === id ? { ...r, status: 'cancelled' as const } : r
       );
-
-      addToast({
-        title: 'Reservation Cancelled',
-        description: 'Your reservation has been cancelled successfully.',
-        variant: 'info',
+      // Persist cancellation to localStorage
+      const stored = JSON.parse(localStorage.getItem('kmrbytes_reservations') || '[]');
+      const updatedStorage = stored.map((r: any) => {
+        const rid = r.id || r._id;
+        if (rid === id) return { ...r, status: 'cancelled' };
+        return r;
       });
-    } catch (error) {
-      addToast({
-        title: 'Error',
-        description: 'Something went wrong. Please try again.',
-        variant: 'error',
-      });
-    }
+      localStorage.setItem('kmrbytes_reservations', JSON.stringify(updatedStorage));
+      return next;
+    });
+    addToast({
+      title: 'Reservation Cancelled',
+      description: 'Your reservation has been cancelled successfully.',
+      variant: 'info',
+    });
     setCancelConfirm(null);
     setSelectedReservation(null);
   };

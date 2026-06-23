@@ -28,9 +28,28 @@ interface Reservation {
   createdAt: string;
 }
 
+function loadReservations(): Reservation[] {
+  const stored = JSON.parse(localStorage.getItem('kmrbytes_reservations') || '[]');
+  const merged = [...stored, ...(initialReservations as Reservation[])];
+  const seen = new Set<string>();
+  return merged.filter((r) => {
+    if (seen.has(r.id)) return false;
+    seen.add(r.id);
+    return true;
+  });
+}
+
+function saveReservations(reservations: Reservation[]) {
+  localStorage.setItem('kmrbytes_reservations', JSON.stringify(reservations));
+}
+
 export default function ReservationsPage() {
   const { addToast } = useToast();
-  const [reservations, setReservations] = React.useState(initialReservations as Reservation[]);
+  const [reservations, setReservations] = React.useState<Reservation[]>(initialReservations as Reservation[]);
+
+  React.useEffect(() => {
+    setReservations(loadReservations());
+  }, []);
   const [searchQuery, setSearchQuery] = React.useState('');
   const [statusFilter, setStatusFilter] = React.useState<string>('all');
   const [selectedReservation, setSelectedReservation] = React.useState<Reservation | null>(null);
@@ -43,7 +62,11 @@ export default function ReservationsPage() {
   });
 
   const updateStatus = (id: string, status: ReservationStatus) => {
-    setReservations((prev) => prev.map((r) => r.id === id ? { ...r, status } : r));
+    setReservations((prev) => {
+      const next = prev.map((r) => r.id === id ? { ...r, status } : r);
+      saveReservations(next);
+      return next;
+    });
     addToast({
       title: 'Reservation Updated',
       description: `Reservation ${id} has been ${status}.`,

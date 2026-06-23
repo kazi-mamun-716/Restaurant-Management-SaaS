@@ -1,8 +1,4 @@
 import { NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import { connectDB } from '@/lib/mongodb';
-import Reservation from '@/models/Reservation';
 import { z } from 'zod';
 
 const createReservationSchema = z.object({
@@ -15,49 +11,25 @@ const createReservationSchema = z.object({
   notes: z.string().optional(),
 });
 
+const statusUpdateSchema = z.object({
+  id: z.string().min(1),
+  status: z.enum(['pending', 'confirmed', 'cancelled', 'completed']),
+});
+
 export async function GET(request: Request) {
-  try {
-    const session = await getServerSession(authOptions);
-    
-    if (!session?.user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+  const userEmail = request.headers.get('x-user-email');
 
-    await connectDB();
-
-    const { searchParams } = new URL(request.url);
-    const userId = searchParams.get('userId');
-
-    // Admin can see all, users see only their own
-    let query = {};
-    if (session.user.role === 'admin' && userId) {
-      query = { userId };
-    } else if (session.user.role !== 'admin') {
-      query = { userId: session.user.id };
-    }
-
-    const reservations = await Reservation.find(query)
-      .sort({ createdAt: -1 })
-      .lean();
-
-    return NextResponse.json({ reservations });
-  } catch (error) {
-    console.error('Error fetching reservations:', error);
-    return NextResponse.json(
-      { error: 'Failed to fetch reservations' },
-      { status: 500 }
-    );
+  if (!userEmail) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+
+  // Reservations are managed client-side via localStorage.
+  // This endpoint exists for API compatibility.
+  return NextResponse.json({ reservations: [] });
 }
 
 export async function POST(request: Request) {
   try {
-    const session = await getServerSession(authOptions);
-    
-    if (!session?.user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
     const body = await request.json();
     const validation = createReservationSchema.safeParse(body);
 
@@ -68,24 +40,15 @@ export async function POST(request: Request) {
       );
     }
 
-    await connectDB();
-
-    const reservation = await Reservation.create({
-      userId: session.user.id,
-      ...validation.data,
-      status: 'pending',
-    });
+    const id = `res_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
 
     return NextResponse.json(
       {
         message: 'Reservation created successfully!',
         reservation: {
-          id: reservation._id.toString(),
-          name: reservation.name,
-          date: reservation.date,
-          time: reservation.time,
-          guests: reservation.guests,
-          status: reservation.status,
+          id,
+          ...validation.data,
+          status: 'pending',
         },
       },
       { status: 201 }
@@ -101,51 +64,21 @@ export async function POST(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
-    const session = await getServerSession(authOptions);
-    
-    if (!session?.user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
     const body = await request.json();
-    const { id, status } = body;
+    const validation = statusUpdateSchema.safeParse(body);
 
-    if (!id || !status) {
+    if (!validation.success) {
       return NextResponse.json(
-        { error: 'Reservation ID and status are required' },
+        { error: validation.error.issues[0]?.message || 'Invalid input' },
         { status: 400 }
       );
     }
 
-    await connectDB();
-
-    const reservation = await Reservation.findById(id);
-    
-    if (!reservation) {
-      return NextResponse.json(
-        { error: 'Reservation not found' },
-        { status: 404 }
-      );
-    }
-
-    // Users can only cancel their own reservations
-    if (session.user.role !== 'admin' && reservation.userId?.toString() !== session.user.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
-    }
-
-    // Users can only cancel, not change to other statuses
-    if (session.user.role !== 'admin' && status !== 'cancelled') {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
-    }
-
-    reservation.status = status;
-    await reservation.save();
-
     return NextResponse.json({
-      message: `Reservation ${status}`,
+      message: `Reservation ${validation.data.status}`,
       reservation: {
-        id: reservation._id.toString(),
-        status: reservation.status,
+        id: validation.data.id,
+        status: validation.data.status,
       },
     });
   } catch (error) {

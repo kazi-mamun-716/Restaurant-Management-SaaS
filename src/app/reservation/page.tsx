@@ -79,32 +79,24 @@ export default function ReservationPage() {
 
   const onSubmit = async (data: ReservationForm) => {
     setSubmitError(null);
-    
+
     try {
-      const response = await fetch('/api/reservations', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: data.name,
-          phone: data.phone,
-          email: data.email || '',
-          date: data.date,
-          time: data.time,
-          guests: parseInt(data.guests),
-          notes: data.notes || '',
-        }),
-      });
+      const newReservation = {
+        id: `RES-${Date.now().toString(36).toUpperCase()}`,
+        name: data.name,
+        phone: data.phone,
+        email: data.email || '',
+        date: data.date,
+        time: data.time,
+        guests: parseInt(data.guests),
+        notes: data.notes || '',
+        status: 'pending' as const,
+        createdAt: new Date().toISOString(),
+      };
 
-      const result = await response.json();
-
-      if (!response.ok) {
-        if (response.status === 401) {
-          setSubmitError('Please sign in to make a reservation.');
-          return;
-        }
-        setSubmitError(result.error || 'Failed to create reservation');
-        return;
-      }
+      // Save to localStorage so it appears in the dashboard
+      const existing = JSON.parse(localStorage.getItem('kmrbytes_reservations') || '[]');
+      localStorage.setItem('kmrbytes_reservations', JSON.stringify([newReservation, ...existing]));
 
       setSubmittedData(data);
       setIsSubmitted(true);
@@ -115,7 +107,7 @@ export default function ReservationPage() {
       });
       reset();
       setTimeout(() => setIsSubmitted(false), 8000);
-    } catch (error) {
+    } catch {
       setSubmitError('Something went wrong. Please try again.');
     }
   };
@@ -215,11 +207,6 @@ export default function ReservationPage() {
               {submitError && (
                 <div className="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 text-sm">
                   {submitError}
-                  {submitError.includes('sign in') && (
-                    <Button variant="link" size="sm" className="text-red-500 p-0 h-auto ml-1" asChild>
-                      <Link href="/login">Sign in here</Link>
-                    </Button>
-                  )}
                 </div>
               )}
 

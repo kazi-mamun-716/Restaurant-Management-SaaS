@@ -5,11 +5,17 @@ import { X, CheckCircle, AlertCircle, Info, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 
+interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
 interface Toast {
   id: string;
   title: string;
   description?: string;
   variant?: 'success' | 'error' | 'info' | 'warning';
+  action?: ToastAction;
 }
 
 interface ToastContextType {
@@ -92,9 +98,22 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: () => void }) {
             <p className="mt-0.5 text-sm opacity-80">{toast.description}</p>
           )}
         </div>
-        <button onClick={onClose} className="shrink-0 rounded-lg p-0.5 hover:bg-black/5 transition-colors">
-          <X className="h-4 w-4" />
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          {toast.action && (
+            <button
+              onClick={() => {
+                toast.action?.onClick();
+                onClose();
+              }}
+              className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-foreground/10 hover:bg-foreground/20 transition-colors"
+            >
+              {toast.action.label}
+            </button>
+          )}
+          <button onClick={onClose} className="shrink-0 rounded-lg p-0.5 hover:bg-black/5 transition-colors">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
       </div>
     </motion.div>
   );

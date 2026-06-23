@@ -39,6 +39,7 @@ export interface Order {
   customerPhone: string;
   customerEmail?: string;
   tableNumber?: number;
+  deliveryAddress?: string;
   notes?: string;
   createdAt: string;
   updatedAt: string;

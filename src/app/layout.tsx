@@ -5,6 +5,7 @@ import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { ToastProvider } from '@/components/ui/toast';
 import { AuthWrapper } from '@/providers/AuthProvider';
+import { CartProvider } from '@/providers/CartProvider';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -82,9 +83,11 @@ export default function RootLayout({
       <body className={`${inter.variable} ${playfair.variable} font-sans antialiased`}>
         <ToastProvider>
           <AuthWrapper>
-            <Navbar />
-            {children}
-            <Footer />
+            <CartProvider>
+              <Navbar />
+              {children}
+              <Footer />
+            </CartProvider>
           </AuthWrapper>
         </ToastProvider>
       </body>

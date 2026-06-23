@@ -113,7 +113,7 @@ export function Hero() {
             <Button
               size="xl"
               variant="outline"
-              className="border-white/20 text-white hover:bg-white/10 hover:text-white hover:border-white/40 backdrop-blur-sm"
+              className="border-white/20 text-white bg-white/10 hover:bg-white/20 hover:text-white hover:border-white/40 backdrop-blur-sm"
               asChild
             >
               <Link href="/reservation">
